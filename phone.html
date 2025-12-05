@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Controle</title>
+<style>
+    body {
+        margin: 0;
+        background: #111;
+        color: white;
+        font-family: Arial;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+    }
+    #trackpad {
+        flex: 3;
+        background: #333;
+        border-radius: 10px;
+        margin: 10px;
+    }
+    #slider { width: 100%; }
+    #typeBtn {
+        padding: 20px;
+        background: #444;
+        text-align: center;
+        font-size: 20px;
+    }
+</style>
+</head>
+<body>
+
+<div id="trackpad"></div>
+<input id="slider" type="range" min="-50" max="50" value="0">
+<div id="typeBtn">Digitar</div>
+<input id="hiddenInput" style="opacity:0; position:absolute; left:-9999px;">
+
+<script>
+const ws = new WebSocket("wss://ws.ifelse.io");
+
+let trackpad = document.getElementById("trackpad");
+let slider = document.getElementById("slider");
+let hiddenInput = document.getElementById("hiddenInput");
+
+let px = 200, py = 200;
+
+trackpad.addEventListener("touchmove", (e)=>{
+    let t = e.touches[0];
+    px += t.movementX || (t.clientX - (trackpad.lastX || t.clientX));
+    py += t.movementY || (t.clientY - (trackpad.lastY || t.clientY));
+
+    trackpad.lastX = t.clientX;
+    trackpad.lastY = t.clientY;
+
+    ws.send(JSON.stringify({type:"move", x:px, y:py}));
+});
+
+trackpad.addEventListener("touchend", ()=>{
+    trackpad.lastX = null;
+    trackpad.lastY = null;
+});
+
+slider.oninput = () => {
+    ws.send(JSON.stringify({type:"scroll", amount: slider.value}));
+};
+
+document.getElementById("typeBtn").onclick = () => {
+    hiddenInput.focus();
+};
+
+hiddenInput.oninput = () => {
+    ws.send(JSON.stringify({type:"text", value: hiddenInput.value}));
+};
+</script>
+
+</body>
+</html>

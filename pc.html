@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Controle do Site</title>
+<style>
+    body { margin: 0; overflow: hidden; font-family: Arial; }
+    #frame { width: 100vw; height: 100vh; border: none; }
+    #mira {
+        position: fixed;
+        width: 20px;
+        height: 20px;
+        background: red;
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 999999;
+        transform: translate(-50%, -50%);
+    }
+    #qr {
+        position: fixed;
+        left: 20px;
+        bottom: 20px;
+        background: white;
+        padding: 10px;
+        border-radius: 10px;
+        z-index: 99999;
+    }
+</style>
+</head>
+<body>
+
+<div id="mira"></div>
+<div id="qr"></div>
+
+<iframe id="frame" src="https://15anosluiza.my.canva.site/marc-feitopelodesfeito"></iframe>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+
+<script>
+const ws = new WebSocket("wss://ws.ifelse.io");
+
+let mira = document.getElementById("mira");
+let frame = document.getElementById("frame");
+
+ws.onopen = () => {
+    let urlCelular = window.location.href.replace("pc.html", "phone.html");
+    QRCode.toCanvas(document.getElementById("qr"), urlCelular);
+};
+
+ws.onmessage = (msg) => {
+    let data = JSON.parse(msg.data);
+    if(data.type === "move"){
+        mira.style.left = data.x + "px";
+        mira.style.top = data.y + "px";
+    }
+    if(data.type === "scroll"){
+        frame.contentWindow.scrollBy(0, data.amount);
+    }
+    if(data.type === "click"){
+        let el = document.elementFromPoint(parseInt(mira.style.left), parseInt(mira.style.top));
+        if(el) el.click();
+    }
+    if(data.type === "text"){
+        let active = frame.contentWindow.document.activeElement;
+        if(active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")){
+            active.value = data.value;
+        }
+    }
+};
+</script>
+
+</body>
+</html>
